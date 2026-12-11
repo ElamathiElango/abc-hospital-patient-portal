@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Admin | ABC Hospital{% endblock %}
+{% block body %}
+<header class="topbar">
+  <a class="brand" href="{{ url_for('admin.dashboard') }}"><span class="brand-mark small">+</span><span>ABC <b>HOSPITAL</b></span></a>
+  <div class="top-actions">
+    <span class="portal-label">ADMIN CONSOLE</span>
+    <button class="top-btn tap ripple" data-open="password-modal">🔒 Change password</button>
+    <span class="user-chip">{{ session.user_name }}</span>
+    <form method="post" action="{{ url_for('logout') }}"><button class="logout-btn tap ripple">Log out</button></form>
+  </div>
+</header>
+
+<main class="admin-wrap">
+  <div class="hero reveal" style="--i:0">
+    <p class="eyebrow">HOSPITAL ADMIN</p>
+    <h1>Patients &amp; appointments</h1>
+    <p>Every registered patient, their appointments and what is coming next.</p>
+  </div>
+
+  <div class="stats">
+    <div class="stat reveal" style="--i:1"><span>Registered patients</span><strong>{{ stats.patients }}</strong></div>
+    <div class="stat reveal" style="--i:2"><span>Upcoming appointments</span><strong>{{ stats.upcoming }}</strong></div>
+    <div class="stat reveal" style="--i:3"><span>Appointments today</span><strong>{{ stats.today }}</strong></div>
+    <div class="stat reveal" style="--i:4"><span>Cancelled</span><strong>{{ stats.cancelled }}</strong></div>
+  </div>
+
+  <div class="tabs reveal" style="--i:5">
+    <button class="tab tap ripple active" data-tab="patients">Registered patients</button>
+    <button class="tab tap ripple" data-tab="appointments">All appointments</button>
+    <button class="tab tap ripple" data-tab="admins">Admin accounts</button>
+  </div>
+
+  <section id="tab-patients" class="reveal" style="--i:6">
+    <div class="toolbar"><input class="search" id="patient-search" type="search" placeholder="Search name, email or phone…" aria-label="Search patients"></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Patient</th><th>Phone</th><th>Registered</th><th>Appointments</th><th>Next appointment</th></tr></thead>
+        <tbody id="patients-body">
+        {% for p in patients %}
+          <tr class="row" data-id="{{ p.id }}" tabindex="0">
+            <td><div class="who-cell"><span class="avatar">{{ p.initials }}</span><div class="who"><strong>{{ p.full_name }}</strong><span>{{ p.email }}</span></div></div></td>
+            <td>{{ p.phone or '—' }}</td>
+            <td>{{ p.created_at[:10] }}</td>
+            <td>{{ p.total }} <span class="muted">· {{ p.upcoming }} upcoming</span></td>
+            <td>{% if p.next %}<strong>{{ p.next.appointment_date }}</strong> · {{ p.next.appointment_time }}<br><span class="muted">{{ p.next.service }}</span>{% else %}<span class="muted">None scheduled</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <p class="no-results" id="patients-empty" {% if patients %}hidden{% endif %}>{% if patients %}No patients match your search.{% else %}No patients have registered yet.{% endif %}</p>
+    </div>
+  </section>
+
+  <section id="tab-appointments" hidden>
+    <div class="toolbar">
+      <input class="search" id="appt-search" type="search" placeholder="Search patient, service or date…" aria-label="Search appointments">
+      <select class="search" id="status-filter" style="flex:none;min-width:150px" aria-label="Filter by status">
+        <option value="">All statuses</option><option value="upcoming">Upcoming</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option>
+      </select>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date &amp; time</th><th>Patient</th><th>Service</th><th>Doctor</th><th>Status</th></tr></thead>
+        <tbody id="appts-body">
+        {% for a in appointments %}
+          <tr class="row" data-patient="{{ a.user_id }}" data-status="{{ a.display_status }}" tabindex="0">
+            <td><strong>{{ a.appointment_date }}</strong><br><span class="muted">{{ a.appointment_time }}</span></td>
+            <td><div class="who"><strong>{{ a.patient_name }}</strong><span>{{ a.patient_phone or a.patient_email }}</span></div></td>
+            <td>{{ a.service }}</td>
+            <td>{{ a.doctor_name }}</td>
+            <td><span class="chip {{ a.display_status }}">{{ a.display_status|title }}</span></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <p class="no-results" id="appts-empty" {% if appointments %}hidden{% endif %}>{% if appointments %}No appointments match.{% else %}No appointments have been booked yet.{% endif %}</p>
+    </div>
+  </section>
+
+  <section id="tab-admins" hidden>
+    <div class="toolbar"><p class="muted" style="margin:0;font-size:12px">Give every staff member their own login. When someone leaves, remove their access and add the new employee.</p><button class="btn primary tap ripple" data-open="admin-add-modal">＋ Add admin</button></div>
+    <div class="table-wrap">
+      <table style="min-width:560px">
+        <thead><tr><th>Admin</th><th>Created</th><th style="text-align:right">Actions</th></tr></thead>
+        <tbody id="admins-body"><tr><td colspan="3" class="muted">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<!-- Add admin -->
+<div class="overlay" id="admin-add-modal" hidden>
+  <div class="sheet narrow" role="dialog" aria-modal="true" aria-labelledby="admin-add-title">
+    <div class="sheet-head"><span class="sheet-handle"></span><div><p class="eyebrow">STAFF</p><h2 id="admin-add-title">Add admin</h2></div><button class="icon-btn tap ripple" data-close aria-label="Close">✕</button></div>
+    <div class="sheet-body">
+      <form id="admin-add-form" novalidate>
+        <label class="field">Full name<input name="full_name" maxlength="80" data-autofocus autocomplete="off"><small class="err" role="alert"></small></label>
+        <label class="field">Email address<input name="email" type="email" autocomplete="off"><small class="err" role="alert"></small></label>
+        <label class="field">Temporary password<input name="password" type="password" data-secret autocomplete="new-password" placeholder="At least 8 characters"><small class="err" role="alert"></small></label>
+        <label class="field" style="font-weight:500"><input type="checkbox" data-show-passwords style="display:inline;width:auto;margin:0 6px 0 0"> Show password</label>
+        <div class="form-actions"><button type="button" class="btn tap ripple" data-close>Cancel</button><button type="submit" class="btn primary tap ripple">Create admin</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Reset another admin's password -->
+<div class="overlay" id="admin-reset-modal" hidden>
+  <div class="sheet narrow" role="dialog" aria-modal="true" aria-labelledby="admin-reset-title">
+    <div class="sheet-head"><span class="sheet-handle"></span><div><p class="eyebrow">RESET PASSWORD</p><h2 id="admin-reset-title">Reset password</h2></div><button class="icon-btn tap ripple" data-close aria-label="Close">✕</button></div>
+    <div class="sheet-body">
+      <form id="admin-reset-form" novalidate>
+        <input type="hidden" name="admin_id">
+        <p class="muted" style="font-size:12px;margin-top:0">Set a new password for <strong id="admin-reset-name"></strong>. Tell them to change it after logging in.</p>
+        <label class="field">New password<input name="password" type="password" data-secret autocomplete="new-password" placeholder="At least 8 characters" data-autofocus><small class="err" role="alert"></small></label>
+        <label class="field" style="font-weight:500"><input type="checkbox" data-show-passwords style="display:inline;width:auto;margin:0 6px 0 0"> Show password</label>
+        <div class="form-actions"><button type="button" class="btn tap ripple" data-close>Cancel</button><button type="submit" class="btn primary tap ripple">Reset password</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% include "_password_modal.html" %}
+
+<div class="overlay" id="patient-modal" hidden>
+  <div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="patient-title">
+    <div class="sheet-head"><span class="sheet-handle"></span><div><p class="eyebrow">PATIENT</p><h2 id="patient-title">Patient details</h2></div><button class="icon-btn tap ripple" data-close aria-label="Close">✕</button></div>
+    <div class="sheet-body" id="patient-body"></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='password.js') }}"></script><script src="{{ url_for('static', filename='admin.js') }}"></script>{% endblock %}

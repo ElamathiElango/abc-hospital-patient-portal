@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Create account | ABC Hospital{% endblock %}
+{% block body %}
+<main class="auth-page">
+  <section class="auth-card">
+    <div class="brand-mark">+</div><p class="eyebrow">ABC HOSPITAL · PATIENT PORTAL</p>
+    <h1>Create your account</h1><p class="muted">Register to book and manage your appointments.</p>
+    {% with messages = get_flashed_messages(with_categories=true) %}{% for category, message in messages %}<div class="alert">{{ message }}</div>{% endfor %}{% endwith %}
+    <form method="post" class="auth-form">
+      <label>Full name<input name="full_name" placeholder="Your full name" required></label>
+      <label>Email address<input type="email" name="email" placeholder="you@example.com" required></label>
+      <label>Phone number <span class="optional">(optional)</span><input name="phone" placeholder="Your phone number"></label>
+      <label>Password<input type="password" name="password" minlength="8" placeholder="At least 8 characters" required></label>
+      <button class="primary-btn tap ripple" type="submit">Create account</button>
+    </form>
+    <p class="auth-switch">Already registered? <a href="{{ url_for('login') }}">Log in</a></p>
+  </section>
+</main>
+{% endblock %}

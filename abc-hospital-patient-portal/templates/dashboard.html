@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | ABC Hospital{% endblock %}
+{% block body %}
+<div class="portal">
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-mark small">+</span><span>ABC <b>HOSPITAL</b></span></a>
+    <div class="top-actions">
+      <span class="portal-label">PATIENT PORTAL</span>
+      <button class="top-btn tap ripple" data-open="bookings-modal">▣ My bookings <span class="badge" id="booking-badge">{{ active_appointments|length }}</span></button>
+      <button class="top-btn tap ripple" data-open="profile-modal">○ My profile</button>
+      <span class="user-chip" data-bind="full_name">{{ user.full_name }}</span>
+      <form method="post" action="{{ url_for('logout') }}"><button class="logout-btn tap ripple">Log out</button></form>
+    </div>
+  </header>
+
+  <main class="dashboard-layout">
+    <section class="patient-column">
+      <div class="hero reveal" style="--i:0">
+        <p class="eyebrow">PATIENT DASHBOARD</p>
+        <h1>Welcome to ABC Hospital, <span data-bind="first_name">{{ user.full_name.split(' ')[0] }}</span>!</h1>
+        <p>Your health and appointments, all in one place.</p>
+        {% if next_appt %}
+        <div class="hero-next">
+          <div class="date-tile" style="background:#ffffff24"><strong>{{ next_appt.appointment_date[8:10] }}</strong><span>{{ next_appt.appointment_date[5:7] }}/{{ next_appt.appointment_date[0:4] }}</span></div>
+          <div><span>NEXT APPOINTMENT</span><strong>{{ next_appt.service }}</strong><span>{{ next_appt.appointment_date }} · {{ next_appt.appointment_time }}</span></div>
+        </div>
+        {% endif %}
+        <div class="hero-actions">
+          <button class="btn light tap ripple" data-open="bookings-modal">View my bookings</button>
+          <button class="btn light tap ripple" data-open="profile-modal">Edit profile</button>
+        </div>
+      </div>
+
+      <nav class="section-nav reveal" style="--i:1">
+        <a href="#active" class="nav-link tap ripple"><span>▣</span> Active appointments</a>
+        <a href="#past" class="nav-link tap ripple"><span>◷</span> Past appointments</a>
+        <a href="#history" class="nav-link tap ripple"><span>♡</span> Medical history</a>
+        <a href="#profile" class="nav-link tap ripple"><span>○</span> My profile</a>
+      </nav>
+
+      <section class="panel reveal" style="--i:2" id="active">
+        <div class="section-heading"><div><p class="eyebrow">YOUR SCHEDULE</p><h2>Active appointments</h2></div><div class="heading-actions"><span class="count-pill">{{ active_appointments|length }} upcoming</span><button class="btn tap ripple" data-open="bookings-modal">View all</button></div></div>
+        {% if active_appointments %}
+          <div class="appointment-list">
+          {% for appointment in active_appointments %}
+            <article class="appointment-card tap lift">
+              <div class="date-tile"><strong>{{ appointment.appointment_date[8:10] }}</strong><span>{{ appointment.appointment_date[5:7] }}/{{ appointment.appointment_date[0:4] }}</span></div>
+              <div class="appointment-info"><h3>{{ appointment.service }}</h3><p>{{ appointment.doctor_name }}</p><p class="muted small-text">{{ appointment.appointment_time }} · Booking #{{ appointment.id }}</p></div>
+              <span class="status confirmed">Confirmed</span>
+              <button class="text-btn cancel-appointment tap" data-id="{{ appointment.id }}">Cancel</button>
+            </article>
+          {% endfor %}
+          </div>
+        {% else %}
+          <div class="empty-state"><div class="empty-icon">▦</div><h3>No active appointments</h3><p>Use the appointment assistant to book your first visit.</p></div>
+        {% endif %}
+      </section>
+
+      <section class="panel reveal" style="--i:3" id="past">
+        <div class="section-heading"><div><p class="eyebrow">YOUR VISITS</p><h2>Past appointments</h2></div></div>
+        {% if past_appointments %}
+          {% for appointment in past_appointments %}
+          <div class="history-row"><div><strong>{{ appointment.service }}</strong><p class="muted small-text">{{ appointment.appointment_date }} · {{ appointment.appointment_time }}</p></div><span class="chip {{ appointment.display_status }}">{{ appointment.display_status|title }}</span></div>
+          {% endfor %}
+        {% else %}<p class="muted">Your cancelled or completed appointments will appear here.</p>{% endif %}
+      </section>
+
+      <section class="panel reveal" style="--i:4" id="history">
+        <div class="section-heading"><div><p class="eyebrow">HEALTH RECORDS</p><h2>Medical history</h2></div></div>
+        {% if medical_records %}
+          {% for record in medical_records %}
+          <div class="history-row"><div><strong>{{ record.record_type }}</strong><p class="muted small-text">{{ record.record_date }} · {{ record.doctor_name or 'Care team' }}</p><p>{{ record.notes or '' }}</p></div></div>
+          {% endfor %}
+        {% else %}
+          <div class="empty-state compact"><div class="empty-icon">♡</div><h3>No medical records available</h3><p>Your verified medical records will appear here when added by the hospital care team.</p></div>
+        {% endif %}
+        <p class="privacy-note">Medical history is private. This demo does not yet include clinician record-entry or document-upload features.</p>
+      </section>
+
+      <section class="panel reveal" style="--i:5" id="profile">
+        <div class="section-heading"><div><p class="eyebrow">ACCOUNT DETAILS</p><h2>My profile</h2></div><button class="btn primary tap ripple" data-open="profile-modal">✎ Edit profile</button></div>
+        <div class="profile-grid"><div><span>Full name</span><strong data-bind="full_name">{{ user.full_name }}</strong></div><div><span>Email</span><strong>{{ user.email }}</strong></div><div><span>Phone</span><strong data-bind="phone">{{ user.phone or 'Not provided' }}</strong></div></div>
+      </section>
+    </section>
+
+    <aside class="chat-column reveal" style="--i:3">
+      <div class="chat-card">
+        <div class="chat-title"><div class="bot-avatar">✚</div><div><h2>Appointment Assistant</h2><p><i></i> Here to help you</p></div></div>
+        <div class="chat-intro"><strong>Hello, <span data-bind="first_name">{{ user.full_name.split(' ')[0] }}</span>!</strong><p>I can help you book a hospital appointment. What service would you like?</p></div>
+        <div id="messages" class="messages" aria-live="polite"><div class="message bot">Tell me the type of appointment you need, and I'll guide you through the booking.</div></div>
+        <form id="chat-form" class="composer"><input id="message-input" placeholder="Type your message..." autocomplete="off" required><button type="submit" class="tap ripple" aria-label="Send message">➤</button></form>
+        <p class="chat-hint">For emergencies, contact local emergency services. This chatbot is for appointment scheduling only.</p>
+      </div>
+      <div class="help-card"><strong>Need assistance?</strong><p>Contact the ABC Hospital reception for help with your account or appointments.</p></div>
+    </aside>
+  </main>
+</div>
+
+<!-- Floating window: My bookings -->
+<div class="overlay" id="bookings-modal" hidden>
+  <div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="bookings-title">
+    <div class="sheet-head"><span class="sheet-handle"></span><div><p class="eyebrow">APPOINTMENTS</p><h2 id="bookings-title">My bookings</h2></div><button class="icon-btn tap ripple" data-close aria-label="Close">✕</button></div>
+    <div class="sheet-body">
+      <div class="tabs" id="bookings-tabs"></div>
+      <div id="bookings-list"><p class="muted">Loading…</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- Floating window: Edit profile -->
+<div class="overlay" id="profile-modal" hidden>
+  <div class="sheet narrow" role="dialog" aria-modal="true" aria-labelledby="profile-title">
+    <div class="sheet-head"><span class="sheet-handle"></span><div><p class="eyebrow">ACCOUNT</p><h2 id="profile-title">Edit profile</h2></div><button class="icon-btn tap ripple" data-close aria-label="Close">✕</button></div>
+    <div class="sheet-body">
+      <form id="profile-form" novalidate>
+        <label class="field">Full name<input name="full_name" value="{{ user.full_name }}" maxlength="80" autocomplete="name" data-autofocus required><small class="err" role="alert"></small></label>
+        <label class="field">Mobile number<input name="phone" value="{{ user.phone or '' }}" inputmode="tel" autocomplete="tel" placeholder="+91 98765 43210"><small class="err" role="alert"></small></label>
+        <label class="field">Email address<input value="{{ user.email }}" disabled><small>Your email is your login and can't be changed here.</small></label>
+        <div class="form-actions" style="justify-content:space-between"><button type="button" class="btn tap ripple" data-open="password-modal">🔒 Change password</button><span style="display:flex;gap:8px"><button type="button" class="btn tap ripple" data-close>Cancel</button><button type="submit" class="btn primary tap ripple">Save changes</button></span></div>
+      </form>
+    </div>
+  </div>
+</div>
+{% include "_password_modal.html" %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='password.js') }}"></script><script src="{{ url_for('static', filename='dashboard.js') }}"></script>{% endblock %}
